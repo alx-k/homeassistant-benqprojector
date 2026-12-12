@@ -10,6 +10,7 @@ import homeassistant.helpers.config_validation as cv
 import serial
 import voluptuous as vol
 from benqprojector import BenQProjector, BenQProjectorSerial, BenQProjectorTelnet
+from benqprojector.benqclasses import BenQProjectorError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_DEVICE_ID,
@@ -244,7 +245,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     # Open the connection.
-    if not await projector.connect(interval=interval):
+    try:
+        connected = await projector.connect(interval=interval)
+    except BenQProjectorError as ex:
+        raise ConfigEntryNotReady(
+            f"Unable to connect to device {projector.unique_id}"
+        ) from ex
+    if not connected:
         raise ConfigEntryNotReady(f"Unable to connect to device {projector.unique_id}")
 
     _LOGGER.info("Device %s is available", projector.unique_id)
